@@ -1,0 +1,168 @@
+-- [[ 1. โหลดตัวโปรแกรม UI ระดับโปร ]]
+local Rayfield = loadstring(game:HttpGet('https://githubusercontent.com'))()
+
+-- [[ 2. สร้างหน้าต่างเมนูหลัก ]]
+local Window = Rayfield:CreateWindow({
+   Name = "🎯 ULTRA PVP RAGE HUB (360 SPEED)",
+   LoadingTitle = "กำลังเปิดระบบทำลายล้าง...",
+   LoadingSubtitle = "by Premium Developer",
+   ConfigurationSaving = { Enabled = true, FolderName = "UltraPvpHub", FileName = "Config" },
+   KeySystem = false
+})
+
+-- [[ 3. ตั้งค่าตัวแปรการทำงาน ]]
+_G.Aimbot = false
+_G.WalkSpeedActive = false
+_G.JumpPowerActive = false
+_G.ESPActive = false
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+
+-- [[ 4. สร้างแท็บเมนูแยกหมวดหมู่ ]]
+local CombatTab = Window:CreateTab("🎯 ระบบต่อสู้", 4483362458)
+local MovementTab = Window:CreateTab("⚡ ความเร็ว & กระโดด", 4483362458)
+local VisualTab = Window:CreateTab("👁️ ระบบมองเห็นคน", 4483362458)
+
+-- ==========================================
+-- [ แท็บที่ 1: ระบบต่อสู้ (ล็อกเป้าเอง) ]
+-- ==========================================
+CombatTab:CreateSection("— ระบบล็อกเป้าอัตโนมัติ —")
+
+CombatTab:CreateToggle({
+   Name = "🎯 เปิดระบบ Auto Aimbot (ล็อกเป้าผู้เล่นใกล้สุด)",
+   CurrentValue = false,
+   Callback = function(Value)
+       _G.Aimbot = Value
+       spawn(function()
+           while _G.Aimbot do
+               task.wait(0.01)
+               pcall(function()
+                   local target = nil
+                   local shortestDistance = math.huge
+                   for _, player in pairs(Players:GetPlayers()) do
+                       if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character.Humanoid.Health > 0 then
+                           local distance = (player.Character.HumanoidRootPart.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+                           if distance < shortestDistance then
+                               shortestDistance = distance
+                               target = player
+                           end
+                       end
+                   end
+                   if target then
+                       -- หมุนมุมกล้องล็อกไปที่ตัวศัตรูทันที
+                       workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, target.Character.HumanoidRootPart.Position)
+                   end
+               end)
+           end
+       end)
+   end,
+})
+
+-- ==========================================
+-- [ แท็บที่ 2: ความเร็ว & กระโดด (ปรับค่า 360) ]
+-- ==========================================
+MovementTab:CreateSection("— ปรับแต่งค่าพลังกาย —")
+
+MovementTab:CreateToggle({
+   Name = "⚡ เปิดใช้งาน วิ่งเร็วสูง (WalkSpeed: 360)",
+   CurrentValue = false,
+   Callback = function(Value)
+       _G.WalkSpeedActive = Value
+       if Value then
+           -- ลูปเพื่อล็อกค่าไว้ไม่ให้เกมรีเซ็ตกลับเป็นค่าเดิม
+           spawn(function()
+               while _G.WalkSpeedActive do
+                   task.wait(0.1)
+                   pcall(function()
+                       if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                           LocalPlayer.Character.Humanoid.WalkSpeed = 360
+                       end
+                   end)
+               end
+           end)
+       else
+           -- คืนค่าความเร็วปกติเมื่อปิดสวิตช์
+           if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+               LocalPlayer.Character.Humanoid.WalkSpeed = 16
+           end
+       end
+   end,
+})
+
+MovementTab:CreateToggle({
+   Name = "🦘 เปิดใช้งาน โดดสูงมาก (JumpPower: 360)",
+   CurrentValue = false,
+   Callback = function(Value)
+       _G.JumpPowerActive = Value
+       if Value then
+           spawn(function()
+               while _G.JumpPowerActive do
+                   task.wait(0.1)
+                   pcall(function()
+                       if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                           LocalPlayer.Character.Humanoid.UseJumpPower = true
+                           LocalPlayer.Character.Humanoid.JumpPower = 360
+                       end
+                   end)
+               end
+           end)
+       else
+           -- คืนค่าแรงกระโดดปกติเมื่อปิดสวิตช์
+           if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+               LocalPlayer.Character.Humanoid.JumpPower = 50
+           end
+       end
+   end,
+})
+
+-- ==========================================
+-- [ แท็บที่ 3: ระบบมองเห็นคน (ESP Highlight) ]
+-- ==========================================
+VisualTab:CreateSection("— ระบบมองทะลุและระบุตำแหน่ง —")
+
+-- ฟังก์ชันสร้างกล่องแสงรอบตัวผู้เล่นคนอื่น (Highlight ESP)
+local function CreateESP(player)
+    if player ~= LocalPlayer then
+        local function ApplyESP(character)
+            task.wait(0.5)
+            if character and not character:FindFirstChild("ESPHighlight") then
+                local highlight = Instance.new("Highlight")
+                highlight.Name = "ESPHighlight"
+                highlight.FillColor = Color3.fromRGB(255, 0, 0) -- สีแดงใสในตัวคน
+                highlight.FillTransparency = 0.5
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 255) -- ขอบสีขาว
+                highlight.OutlineTransparency = 0
+                highlight.Adornee = character
+                highlight.Parent = character
+            end
+        end
+        if player.Character then ApplyESP(player.Character) end
+        player.CharacterAdded:Connect(ApplyESP)
+    end
+end
+
+VisualTab:CreateToggle({
+   Name = "👁️ เปิดระบบ มองเห็นคนทะลุกำแพง (ESP Highlight)",
+   CurrentValue = false,
+   Callback = function(Value)
+       _G.ESPActive = Value
+       if Value then
+           -- เปิดมองเห็นทุกคนในแมพตอนนี้
+           for _, player in pairs(Players:GetPlayers()) do
+               CreateESP(player)
+           end
+           -- คนที่เข้ามาใหม่หลังจากนี้ก็จะเห็นด้วย
+           _G.PlayerAddedConnection = Players.PlayerAdded:Connect(CreateESP)
+       else
+           -- ปิดระบบและลบกล่องแสงออกทั้งหมดเมื่อปิดสวิตช์
+           if _G.PlayerAddedConnection then _G.PlayerAddedConnection:Disconnect() end
+           for _, player in pairs(Players:GetPlayers()) do
+               if player.Character and player.Character:FindFirstChild("ESPHighlight") then
+                   player.Character.ESPHighlight:Destroy()
+               end
+           end
+       end
+   end,
+})
